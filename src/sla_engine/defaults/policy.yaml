@@ -1,0 +1,85 @@
+# SLA policy for the support org. No secrets live here; addresses are role
+# mailboxes and chat handles on reserved example domains.
+
+calendars:
+  us_central_business:
+    timezone: America/Chicago
+    hours:
+      mon: ["08:00", "18:00"]
+      tue: ["08:00", "18:00"]
+      wed: ["08:00", "18:00"]
+      thu: ["08:00", "18:00"]
+      fri: ["08:00", "18:00"]
+    holidays:
+      - 2026-01-01
+      - 2026-05-25
+      - 2026-07-03
+      - 2026-09-07
+      - 2026-11-26
+      - 2026-11-27
+      - 2026-12-24
+      - 2026-12-25
+      - 2027-01-01
+  always_on:
+    always_on: true
+
+# Share of the target elapsed at which each rung of the ladder fires.
+thresholds:
+  warn: 0.75
+  escalate: 0.90
+  breach: 1.00
+
+tiers: [enterprise, business, standard]
+top_tiers: [enterprise]   # a breach on these also notifies customer success
+
+# What to assume when an event is missing a field or names one we do not know.
+# Missing priority defaults to P2 so an untriaged ticket is watched closely
+# rather than left on the slowest clock.
+defaults:
+  priority: P2
+  tier: standard
+  team: platform
+
+# When priority changes, elapsed time is kept and the new target applies, but the
+# ticket always gets at least this share of the new target before it breaches.
+# See docs/adr-001-pausing-and-recomputing-the-sla-clock.md.
+reprioritize_min_remaining: 0.25
+
+# Event timestamps more than this far ahead of the engine clock are clamped.
+clock_skew_tolerance_seconds: 120
+
+# Targets in minutes of calendar time (business minutes on a business calendar).
+targets:
+  P1:
+    calendar: always_on
+    first_response_minutes: {enterprise: 15, business: 30, standard: 60}
+    resolution_minutes: {enterprise: 240, business: 480, standard: 720}
+  P2:
+    calendar: us_central_business
+    first_response_minutes: {enterprise: 60, business: 120, standard: 240}
+    resolution_minutes: {enterprise: 600, business: 1200, standard: 1800}
+  P3:
+    calendar: us_central_business
+    first_response_minutes: {enterprise: 240, business: 480, standard: 600}
+    resolution_minutes: {enterprise: 1800, business: 3000, standard: 4200}
+  P4:
+    calendar: us_central_business
+    first_response_minutes: {enterprise: 600, business: 1200, standard: 1800}
+    resolution_minutes: {enterprise: 3000, business: 4800, standard: 6000}
+
+teams:
+  platform:
+    team_lead: lead.platform@support.example.com
+    manager: manager.support@support.example.com
+  billing:
+    team_lead: lead.billing@support.example.com
+    manager: manager.support@support.example.com
+
+customer_success: cs-escalations@support.example.com
+
+# Which adapter each role is reached through.
+channels:
+  assignee: chat
+  team_lead: chat
+  manager: email
+  customer_success: email
