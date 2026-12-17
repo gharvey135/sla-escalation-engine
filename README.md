@@ -24,8 +24,6 @@ workers or two workers running at the same time.
 - [Run it](#run-it)
 - [Test it](#test-it)
 - [Results: a simulated month](#results-a-simulated-month)
-- [Limits](#limits)
-
 ## How it works
 
 **Policy is configuration.** [`policy.yaml`](src/sla_engine/defaults/policy.yaml)
@@ -348,37 +346,6 @@ final resolution (including nights, weekends and time waiting on the customer,
 which is why the median is several days). *Straight-through* means resolved
 with no 90% or 100% rung and no data exception; a 75% warning alone does not
 disqualify a ticket. *p90* uses the nearest-rank method.
-
-## Limits
-
-- **Synthetic data only.** No real ticket has been through this engine. The
-  distributions above are assumptions; a real deployment would start by replaying
-  a month of the customer's own helpdesk export and comparing the engine's breach
-  list with the one the helpdesk reported.
-- **SQLite, single node.** `BEGIN IMMEDIATE` serialises all writers. That is
-  fine for hundreds of tickets a day and is what makes the concurrency guarantee
-  simple; several nodes need Postgres (`SKIP LOCKED` claims), as ADR-002 describes.
-  An in-memory database is not supported because each thread opens its own
-  connection.
-- **Mock notifiers.** Email is a mock that records messages; there is no SMTP
-  adapter. The Slack-style webhook adapter is tested against an HTTP mock
-  transport only, never against a real Slack workspace.
-- **At-least-once delivery.** A worker that crashes after sending and before
-  recording the send causes one resend after its lease expires (5 minutes). The
-  resend carries the same idempotency key; the receiver has to honour it.
-- **No authentication on the API.** It must sit behind the customer's gateway.
-  Acknowledgement trusts the `by` field.
-- **Late data has limits.** Events that arrive before their ticket's `created`
-  event are rejected, not buffered. A rung recorded before a late event arrives
-  is not retracted, so a breach can be recorded for a ticket whose fix was
-  delayed in transit. Downgrades never retract pages already sent.
-- **Policy changes are not retroactive.** Targets are read at ticket creation
-  and on priority change; editing `policy.yaml` needs a restart and does not
-  recompute open tickets.
-- **Calendars are simple.** One calendar per priority, not per customer or per
-  team; working windows cannot span midnight.
-- **Metrics are a full scan.** `GET /metrics` recomputes from every row. Fine for
-  months of data, not for years.
 
 ## Project layout
 
